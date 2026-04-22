@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="搭乗記録">
+<title>✈️ 飛行機搭乗記録</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c10;
+  --surface: #0e1419;
+  --surface2: #151c24;
+  --border: rgba(100,180,255,0.12);
+  --accent: #38bdf8;
+  --accent2: #0ea5e9;
+  --green: #4ade80;
+  --gold: #fbbf24;
+  --red: #f87171;
+  --orange: #fb923c;
+  --purple: #a78bfa;
+  --text: #e2eaf4;
+  --muted: #64748b;
+  --muted2: #94a3b8;
+  --radius: 10px;
+  --font-mono: 'DM Mono', monospace;
+  --font-jp: 'Noto Sans JP', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-jp);
+  min-height: 100vh;
+  padding-bottom: 90px;
+  overscroll-behavior: none;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 10%, rgba(56,189,248,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 10% 80%, rgba(74,222,128,0.05) 0%, transparent 50%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Header ── */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(8,12,16,0.9);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px 0;
+}
+.header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.header-brand { display: flex; align-items: center; gap: 10px; }
+.logo-box {
+  background: var(--accent); color: #000;
+  font-family: var(--font-mono); font-weight: 500; font-size: 13px;
+  padding: 4px 8px; letter-spacing: 1px;
+}
+.app-title { font-size: 16px; font-weight: 900; letter-spacing: 1px; }
+.app-sub { font-size: 9px; color: var(--accent); letter-spacing: 3px; font-family: var(--font-mono); }
+.header-stats { display: flex; gap: 16px; align-items: center; }
+.stat-pill {
+  display: flex; flex-direction: column; align-items: center;
+  background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.2);
+  border-radius: 8px; padding: 4px 12px;
+}
+.stat-pill-num { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--accent); }
+.stat-pill-label { font-size: 9px; color: var(--muted2); letter-spacing: 1px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; border-bottom: 1px solid var(--border); }
+.tab {
+  flex: 1; padding: 10px 0;
+  background: transparent; border: none;
+  color: var(--muted); font-family: var(--font-jp); font-size: 12px;
+  letter-spacing: 1px; cursor: pointer;
+  border-bottom: 2px solid transparent; transition: all 0.2s;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(56,189,248,0.04); }
+
+/* ── Content ── */
+.content { padding: 14px 12px; position: relative; z-index: 1; }
+
+/* ── Summary Cards ── */
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.summary-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px;
+}
+.summary-card.wide { grid-column: 1/-1; }
+.s-label { font-size: 9px; color: var(--accent); letter-spacing: 3px; font-family: var(--font-mono); margin-bottom: 6px; }
+.s-big { font-size: 28px; font-weight: 900; font-family: var(--font-mono); letter-spacing: -1px; }
+.s-sub { font-size: 11px; color: var(--muted2); margin-top: 2px; }
+.bar-row { margin-top: 8px; }
+.bar-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.bar-label { font-size: 11px; color: var(--muted2); width: 90px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { flex: 1; height: 6px; background: rgba(255,255,255,0.07); border-radius: 3px; }
+.bar-fill { height: 6px; border-radius: 3px; }
+.bar-count { font-size: 11px; font-family: var(--font-mono); color: var(--muted2); width: 28px; text-align: right; flex-shrink: 0; }
+.year-row { display: flex; align-items: flex-end; gap: 4px; height: 60px; margin-top: 10px; }
+.year-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.year-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.year-bar { width: 100%; border-radius: 2px 2px 0 0; min-height: 2px; }
+.year-lbl { font-size: 7px; color: var(--muted); font-family: var(--font-mono); }
+.year-cnt { font-size: 7px; color: var(--muted2); font-family: var(--font-mono); }
+
+/* ── Flight List ── */
+.search-bar { margin-bottom: 10px; }
+.search-input {
+  width: 100%;
+  background: var(--surface); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--font-jp); font-size: 14px;
+  padding: 10px 14px; border-radius: var(--radius); outline: none;
+}
+.search-input:focus { border-color: var(--accent); }
+.filter-row { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.filter-btn {
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+  color: var(--muted2); font-size: 11px; font-family: var(--font-mono);
+  padding: 4px 10px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+  white-space: nowrap;
+}
+.filter-btn.active { background: rgba(56,189,248,0.15); border-color: var(--accent); color: var(--accent); }
+.flight-count { font-size: 11px; color: var(--muted); font-family: var(--font-mono); margin-bottom: 8px; letter-spacing: 1px; }
+
+/* ── Flight Card ── */
+.flight-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 8px;
+  cursor: pointer; transition: border-color 0.2s, transform 0.15s;
+  overflow: hidden;
+  display: flex; align-items: stretch;
+}
+.flight-card:active { border-color: rgba(56,189,248,0.4); transform: scale(0.99); }
+.fc-photo {
+  width: 72px; flex-shrink: 0;
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.fc-photo img { width: 100%; height: 100%; object-fit: cover; }
+.fc-photo-placeholder { font-size: 24px; opacity: 0.4; }
+.fc-body { flex: 1; padding: 10px 12px; min-width: 0; }
+.fc-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.fc-no { font-size: 9px; color: var(--muted); font-family: var(--font-mono); }
+.fc-date { font-size: 11px; font-family: var(--font-mono); color: var(--muted2); }
+.fc-badge {
+  font-size: 9px; padding: 1px 6px; border-radius: 10px;
+  font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.5px;
+}
+.fc-route { font-size: 14px; font-weight: 700; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+.fc-arrow { color: var(--accent); font-size: 12px; }
+.fc-info { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fc-airline { font-size: 11px; color: var(--muted2); }
+.fc-aircraft { font-size: 10px; color: var(--muted); font-family: var(--font-mono); }
+.fc-chevron { padding: 10px 10px 10px 0; color: var(--muted); font-size: 14px; display: flex; align-items: center; }
+.has-photo-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; }
+
+/* ── Bottom Nav ── */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(8,12,16,0.95);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: flex; z-index: 200;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-btn {
+  flex: 1; padding: 10px 0 8px;
+  background: transparent; border: none; color: var(--muted);
+  font-family: var(--font-jp); font-size: 11px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: color 0.2s;
+}
+.nav-btn.active { color: var(--accent); }
+.nav-icon { font-size: 20px; }
+
+/* ── Detail Modal ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 400; overflow-y: auto;
+  backdrop-filter: blur(4px);
+}
+.modal-page {
+  background: var(--bg);
+  min-height: 100vh;
+  padding-bottom: 60px;
+}
+.modal-header {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(8,12,16,0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.back-btn {
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text); font-size: 14px; padding: 6px 12px;
+  border-radius: 6px; cursor: pointer; font-family: var(--font-jp);
+}
+.modal-header-title { font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+.modal-header-sub { font-size: 10px; color: var(--muted2); font-family: var(--font-mono); }
+
+/* ── Photo Zone ── */
+.photo-section { padding: 16px; }
+.photo-section-title { font-size: 10px; color: var(--accent); letter-spacing: 3px; font-family: var(--font-mono); margin-bottom: 10px; }
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.photo-thumb {
+  aspect-ratio: 1; border-radius: 6px; overflow: hidden;
+  background: var(--surface2); border: 1px solid var(--border);
+  position: relative; cursor: pointer;
+}
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.photo-thumb .del-photo {
+  position: absolute; top: 3px; right: 3px;
+  background: rgba(0,0,0,0.7); color: var(--red);
+  border: none; border-radius: 50%; width: 20px; height: 20px;
+  font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.photo-upload-btn {
+  aspect-ratio: 1; border-radius: 6px;
+  background: var(--surface2); border: 2px dashed rgba(56,189,248,0.3);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; gap: 4px; transition: border-color 0.2s;
+}
+.photo-upload-btn:hover { border-color: var(--accent); }
+.photo-upload-btn span:first-child { font-size: 24px; }
+.photo-upload-btn span:last-child { font-size: 10px; color: var(--accent); font-family: var(--font-mono); }
+#photoInput { display: none; }
+
+/* ── Detail Info ── */
+.detail-section { padding: 0 16px 16px; }
+.detail-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; margin-bottom: 12px;
+}
+.detail-card-header {
+  padding: 8px 14px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  font-size: 9px; color: var(--accent); letter-spacing: 3px; font-family: var(--font-mono);
+}
+.detail-row {
+  display: flex; align-items: center;
+  padding: 9px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-key { font-size: 11px; color: var(--muted2); width: 90px; flex-shrink: 0; }
+.detail-val { font-size: 13px; font-family: var(--font-mono); flex: 1; }
+.detail-val.empty { color: var(--muted); }
+
+/* Route visual */
+.route-visual {
+  display: flex; align-items: center; justify-content: center;
+  gap: 16px; padding: 20px;
+  background: linear-gradient(135deg, rgba(56,189,248,0.06), rgba(74,222,128,0.04));
+  border-bottom: 1px solid var(--border);
+}
+.rv-airport { text-align: center; }
+.rv-iata { font-size: 22px; font-weight: 900; font-family: var(--font-mono); color: var(--accent); }
+.rv-city { font-size: 11px; color: var(--muted2); margin-top: 2px; }
+.rv-line { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rv-plane { font-size: 20px; transform: rotate(0deg); }
+.rv-track { height: 1px; width: 100%; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+
+/* Notes section */
+.notes-area {
+  width: 100%; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-family: var(--font-jp); font-size: 13px;
+  padding: 12px 14px; outline: none; resize: vertical; min-height: 80px;
+  margin-top: 6px;
+}
+.notes-area:focus { border-color: var(--accent); }
+.save-btn {
+  width: 100%; background: var(--accent); border: none; color: #000;
+  font-family: var(--font-jp); font-size: 14px; font-weight: 700;
+  padding: 12px; border-radius: var(--radius); cursor: pointer; margin-top: 8px;
+}
+
+/* ── Add Flight Form ── */
+.add-form { position: relative; z-index: 1; }
+.form-section-title {
+  font-size: 9px; color: var(--accent); letter-spacing: 3px;
+  font-family: var(--font-mono); margin: 16px 0 8px;
+}
+.form-row { margin-bottom: 10px; }
+.form-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; font-family: var(--font-mono); }
+.form-input, .form-select {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  color: var(--text); font-family: var(--font-jp); font-size: 14px;
+  padding: 10px 12px; border-radius: 6px; outline: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--accent); }
+.form-select option { background: #1a2333; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.add-submit-btn {
+  width: 100%; background: var(--accent); border: none; color: #000;
+  font-family: var(--font-jp); font-size: 15px; font-weight: 900;
+  padding: 14px; border-radius: var(--radius); cursor: pointer; margin-top: 16px;
+}
+
+/* ── Toast ── */
+.toast {
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+  background: var(--green); color: #000; font-family: var(--font-mono);
+  font-size: 12px; font-weight: 700; padding: 8px 20px; border-radius: 20px;
+  z-index: 600; opacity: 0; transition: opacity 0.3s; letter-spacing: 1px;
+  pointer-events: none; white-space: nowrap;
+}
+.toast.show { opacity: 1; }
+
+::-webkit-scrollbar { width: 0; }
+
+/* Badge colors */
+.badge-fsc { background: rgba(56,189,248,0.15); color: var(--accent); }
+.badge-lcc { background: rgba(251,146,60,0.15); color: var(--orange); }
+.badge-mcc { background: rgba(251,191,36,0.15); color: var(--gold); }
+.badge-com { background: rgba(74,222,128,0.15); color: var(--green); }
+.badge-dom { background: rgba(74,222,128,0.12); color: var(--green); }
+.badge-int { background: rgba(56,189,248,0.12); color: var(--accent); }
+.badge-ovs { background: rgba(167,139,250,0.12); color: var(--purple); }
+
+@media (prefers-color-scheme: light) {
+  /* keep dark regardless */
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-brand">
+      <div class="logo-box">✈</div>
+      <div>
+        <div class="app-title">搭乗記録</div>
+        <div class="app-sub">FLIGHT HISTORY</div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill">
+        <div class="stat-pill-num" id="totalCount">—</div>
+        <div class="stat-pill-label">FLIGHTS</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-pill-num" id="countryCount">—</div>
+        <div class="stat-pill-label">COUNTRIES</div>
+      </div>
+    </div>
+  </div>
+  <div class="tabs" id="mainTabs">
+    <button class="tab active" onclick="switchTab('summary')">サマリー</button>
+    <button class="tab" onclick="switchTab('list')">フライト一覧</button>
+    <button class="tab" onclick="switchTab('add')">＋ 追加</button>
+  </div>
+</div>
+
+<div id="summary" class="content"></div>
+<div id="list" class="content" style="display:none"></div>
+<div id="add" class="content" style="display:none">
+  <div class="add-form" id="addForm"></div>
+</div>
+
+<!-- Detail overlay -->
+<div id="detailOverlay" class="modal-overlay" style="display:none">
+  <div class="modal-page" id="detailPage"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-summary" onclick="switchTab('summary')">
+    <span class="nav-icon">📊</span>サマリー
+  </button>
+  <button class="nav-btn" id="nav-list" onclick="switchTab('list')">
+    <span class="nav-icon">✈️</span>一覧
+  </button>
+  <button class="nav-btn" id="nav-add" onclick="switchTab('add')">
+    <span class="nav-icon">＋</span>追加
+  </button>
+</div>
+
+<input type="file" id="photoInput" accept="image/*" multiple>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const BASE_FLIGHTS = [{"no": 1, "date": "2007-11-09", "airline": "JALウェイズ", "flight_no": "JO792", "departure": "大阪/関西", "arrival": "ホノルル", "carrier_type": "FSC", "seat_class": "普通席", "seat": "不明", "aircraft": "B747-300", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "アメリカ", "dest_region": "オセアニア", "note": "判明部分のみ記録文書転載"}, {"no": 2, "date": "2007-11-15", "airline": "JALウェイズ", "flight_no": "JO791", "departure": "ホノルル", "arrival": "大阪/関西", "carrier_type": "FSC", "seat_class": "普通席", "seat": "不明", "aircraft": "B747-300", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "判明部分のみ記録文書転載"}, {"no": 3, "date": "2014-07-25", "airline": "ジェットスター", "flight_no": "JQ26", "departure": "東京/成田", "arrival": "ケアンズ", "carrier_type": "LCC", "seat_class": "普通席", "seat": "不明", "aircraft": "A330-200", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "オーストラリア", "dest_country": "オーストラリア", "dest_region": "オセアニア", "note": "判明部分のみ記録文書転載"}, {"no": 4, "date": "2014-07-30", "airline": "ジェットスター", "flight_no": "JQ25", "departure": "ケアンズ", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "不明", "aircraft": "A330-200", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "オーストラリア", "dest_country": "日本", "dest_region": "日本", "note": "判明部分のみ記録文書転載"}, {"no": 5, "date": "2016-08-12", "airline": "日本航空", "flight_no": "JL725", "departure": "東京/成田", "arrival": "ジャカルタ", "carrier_type": "FSC", "seat_class": "普通席", "seat": "不明", "aircraft": "B777-300ER", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "インドネシア", "dest_region": "東南アジア", "note": "判明部分のみ記録文書転載"}, {"no": 6, "date": "2016-08-18", "airline": "日本航空", "flight_no": "JL726", "departure": "ジャカルタ", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "不明", "aircraft": "B777-300ER", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "判明部分のみ記録文書転載"}, {"no": 7, "date": "2017-03-19", "airline": "シンガポール航空", "flight_no": "SQ12", "departure": "東京/成田", "arrival": "ロサンゼルス", "carrier_type": "FSC", "seat_class": "普通席", "seat": "不明", "aircraft": "B777-300ER", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "シンガポール", "dest_country": "アメリカ", "dest_region": "北米", "note": "判明部分のみ記録文書転載"}, {"no": 8, "date": "2017-03-30", "airline": "シンガポール航空", "flight_no": "SQ11", "departure": "ロサンゼルス", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "不明", "aircraft": "B777-300ER", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "シンガポール", "dest_country": "日本", "dest_region": "日本", "note": "判明部分のみ記録文書転載"}, {"no": 9, "date": "2017-11-08", "airline": "カンタス航空", "flight_no": "QF62", "departure": "東京/成田", "arrival": "ブリスベン", "carrier_type": "FSC", "seat_class": "普通席", "seat": "不明", "aircraft": "A330-200", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "オーストラリア", "dest_country": "アメリカ", "dest_region": "北米", "note": "判明部分のみ記録文書転載"}, {"no": 10, "date": "2017-11-13", "airline": "カンタス航空", "flight_no": "QF61", "departure": "ブリスベン", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "不明", "aircraft": "A330-200", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "オーストラリア", "dest_country": "日本", "dest_region": "日本", "note": "判明部分のみ記録文書転載"}, {"no": 11, "date": "2017-12-24", "airline": "ジェットスタージャパン", "flight_no": "GK501", "departure": "東京/成田", "arrival": "福岡", "carrier_type": "LCC", "seat_class": "普通席", "seat": "8A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 12, "date": "2017-12-24", "airline": "ジェットスタージャパン", "flight_no": "GK514", "departure": "福岡", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "16F", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 13, "date": "2018-03-31", "airline": "ジェットスタージャパン", "flight_no": "GK519", "departure": "東京/成田", "arrival": "福岡", "carrier_type": "LCC", "seat_class": "普通席", "seat": "8A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 14, "date": "2018-04-01", "airline": "ジェットスタージャパン", "flight_no": "GK518", "departure": "福岡", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "8A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 15, "date": "2019-03-10", "airline": "日本航空", "flight_no": "JL329", "departure": "東京/羽田", "arrival": "福岡", "carrier_type": "FSC", "seat_class": "普通席", "seat": "21E", "aircraft": "B787-8", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 16, "date": "2020-01-28", "airline": "日本航空", "flight_no": "JL131", "departure": "東京/羽田", "arrival": "大阪/伊丹", "carrier_type": "FSC", "seat_class": "普通席", "seat": "39A", "aircraft": "B767-300ER", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 17, "date": "2020-01-31", "airline": "ジェットスタージャパン", "flight_no": "GK204", "departure": "大阪/関西", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "20A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 18, "date": "2020-02-23", "airline": "日本航空", "flight_no": "JL321", "departure": "東京/羽田", "arrival": "福岡", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "９K", "aircraft": "A350-900", "reg": "JA01XJ", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 19, "date": "2020-02-29", "airline": "日本航空", "flight_no": "JL326", "departure": "福岡", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "49A", "aircraft": "B787-8", "reg": "JA847J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 20, "date": "2020-03-11", "airline": "日本航空", "flight_no": "JL495", "departure": "東京/羽田", "arrival": "高知", "carrier_type": "FSC", "seat_class": "普通席", "seat": "30A", "aircraft": "B737-800", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 21, "date": "2020-03-14", "airline": "日本航空", "flight_no": "JL494", "departure": "高知", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "29A", "aircraft": "B737-800", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 22, "date": "2020-03-21", "airline": "日本航空", "flight_no": "JL527", "departure": "東京/羽田　", "arrival": "札幌/新千歳", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "8K", "aircraft": "A350-900", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 23, "date": "2020-03-28", "airline": "日本航空", "flight_no": "JL2817", "departure": "札幌/丘珠", "arrival": "三沢", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "9C", "aircraft": "Saab340", "reg": "JA03HC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "北海道エアシステムによる運航"}, {"no": 24, "date": "2020-03-30", "airline": "日本航空", "flight_no": "JL146", "departure": "青森", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "3A", "aircraft": "B737-800", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 25, "date": "2020-08-09", "airline": "日本航空", "flight_no": "JL505", "departure": "東京/羽田", "arrival": "札幌/新千歳", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "10A", "aircraft": "A350-900", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 26, "date": "2020-08-15", "airline": "日本航空", "flight_no": "JL2864", "departure": "釧路", "arrival": "札幌/丘珠", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "3C", "aircraft": "Saab340", "reg": "JA03HC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "北海道エアシステムによる運航"}, {"no": 27, "date": "2020-08-16", "airline": "日本航空", "flight_no": "JL512", "departure": "札幌/新千歳", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "11A", "aircraft": "A350-900", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 28, "date": "2020-08-18", "airline": "日本航空", "flight_no": "JL915", "departure": "東京/羽田", "arrival": "那覇", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "12A", "aircraft": "A350-900", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 29, "date": "2020-08-19", "airline": "日本トランスオーシャン航空", "flight_no": "NU211", "departure": "那覇", "arrival": "久米島", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "4A", "aircraft": "B737-800", "reg": "JA06RK", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 30, "date": "2020-08-21", "airline": "琉球エアコミューター", "flight_no": "NU872", "departure": "久米島", "arrival": "那覇", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "8A", "aircraft": "DHC8-400", "reg": "JA85RC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 31, "date": "2020-08-21", "airline": "琉球エアコミューター", "flight_no": "NU813", "departure": "那覇", "arrival": "与論", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "7A", "aircraft": "DHC8-400", "reg": "不明", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 32, "date": "2020-08-23", "airline": "日本エアコミューター", "flight_no": "JC3862", "departure": "与論", "arrival": "奄美大島", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "4A", "aircraft": "ATR42", "reg": "JA07JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行(2レター統一前)"}, {"no": 33, "date": "2020-08-25", "airline": "日本エアコミューター", "flight_no": "JC3841", "departure": "奄美大島", "arrival": "徳之島", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "4A", "aircraft": "ATR42", "reg": "JA09JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行(2レター統一前)"}, {"no": 34, "date": "2020-08-25", "airline": "日本エアコミューター", "flight_no": "JC3711", "departure": "徳之島", "arrival": "沖永良部", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "4A", "aircraft": "ATR42", "reg": "JA09JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行(2レター統一前)"}, {"no": 35, "date": "2020-08-27", "airline": "日本エアコミューター", "flight_no": "JC3716", "departure": "沖永良部", "arrival": "那覇", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "4A", "aircraft": "ATR42", "reg": "JA02JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行(2レター統一前)"}, {"no": 36, "date": "2020-08-28", "airline": "日本トランスオーシャン航空", "flight_no": "NU601", "departure": "那覇", "arrival": "石垣", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "2A", "aircraft": "B737-800", "reg": "JA06RK", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 37, "date": "2020-08-28", "airline": "琉球エアコミューター", "flight_no": "NU741", "departure": "石垣", "arrival": "与那国", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "6A", "aircraft": "DHC8-400", "reg": "JA85RC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 38, "date": "2020-08-30", "airline": "琉球エアコミューター", "flight_no": "NU742", "departure": "与那国", "arrival": "石垣", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "6A", "aircraft": "DHC8-400", "reg": "不明", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 39, "date": "2020-08-30", "airline": "日本トランスオーシャン航空", "flight_no": "NU612", "departure": "石垣", "arrival": "那覇", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "4A", "aircraft": "B737-800", "reg": "JA10RK", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 40, "date": "2020-08-30", "airline": "日本航空", "flight_no": "JAL914", "departure": "那覇", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "13A", "aircraft": "B777-300", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 41, "date": "2021-06-30", "airline": "日本航空", "flight_no": "JAL2902", "departure": "札幌/新千歳", "arrival": "仙台", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "9A", "aircraft": "ERJ170", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 42, "date": "2021-08-13", "airline": "ジェットスタージャパン", "flight_no": "GK201", "departure": "東京/成田", "arrival": "大阪/関西", "carrier_type": "LCC", "seat_class": "普通席", "seat": "21A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 43, "date": "2021-08-13", "airline": "ジェットスタージャパン", "flight_no": "GK212", "departure": "大阪/関西", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "21F", "aircraft": "A320ceo", "reg": "JA02JJ", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 44, "date": "2021-08-26", "airline": "ジェットスタージャパン", "flight_no": "GK517", "departure": "東京/成田", "arrival": "福岡", "carrier_type": "LCC", "seat_class": "普通席", "seat": "28A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 45, "date": "2021-08-26", "airline": "ジェットスタージャパン", "flight_no": "GK514", "departure": "福岡", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "22A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 46, "date": "2021-09-19", "airline": "ジェットスタージャパン", "flight_no": "GK108", "departure": "東京/成田", "arrival": "札幌/新千歳", "carrier_type": "LCC", "seat_class": "普通席", "seat": "19A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 47, "date": "2021-12-27", "airline": "ジェットスタージャパン", "flight_no": "GK509", "departure": "東京/成田", "arrival": "福岡", "carrier_type": "LCC", "seat_class": "普通席", "seat": "18F", "aircraft": "A320ceo", "reg": "JA10JJ", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 48, "date": "2022-03-13", "airline": "ジェットスタージャパン", "flight_no": "GK505", "departure": "東京/成田", "arrival": "福岡", "carrier_type": "LCC", "seat_class": "普通席", "seat": "11A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 49, "date": "2022-03-18", "airline": "ジェットスタージャパン", "flight_no": "GK508", "departure": "福岡", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "7A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 50, "date": "2022-03-30", "airline": "日本航空", "flight_no": "JL513", "departure": "東京/羽田", "arrival": "札幌/新千歳", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "8A", "aircraft": "A350-900", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 51, "date": "2022-04-08", "airline": "日本航空", "flight_no": "JL510", "departure": "札幌/新千歳", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "26C", "aircraft": "A350-900", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 52, "date": "2022-06-06", "airline": "日本航空", "flight_no": "JL313", "departure": "東京/羽田", "arrival": "福岡", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "18K", "aircraft": "A350-900", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 53, "date": "2022-09-05", "airline": "日本航空", "flight_no": "JL505", "departure": "東京/羽田", "arrival": "札幌/新千歳", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "10C", "aircraft": "A350-900", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 54, "date": "2022-09-16", "airline": "スプリングジャパン", "flight_no": "IJ838", "departure": "札幌/新千歳", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "10A", "aircraft": "B737-800", "reg": "JA05GR", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 55, "date": "2023-06-10", "airline": "ジェットスタージャパン", "flight_no": "GK117", "departure": "東京/成田", "arrival": "札幌/新千歳", "carrier_type": "LCC", "seat_class": "普通席", "seat": "4A", "aircraft": "A320ceo", "reg": "JA24JJ", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 56, "date": "2023-06-13", "airline": "日本航空", "flight_no": "JL2741", "departure": "札幌/丘珠", "arrival": "函館", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "3D", "aircraft": "ATR42", "reg": "JA13HC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "北海道エアシステムによる運航"}, {"no": 57, "date": "2023-06-15", "airline": "ジェットスタージャパン", "flight_no": "GK104", "departure": "札幌/新千歳", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "6A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 58, "date": "2023-07-12", "airline": "ジェットスタージャパン", "flight_no": "GK410", "departure": "高松", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "8B", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 59, "date": "2023-07-29", "airline": "日本航空", "flight_no": "JL693", "departure": "東京/羽田", "arrival": "宮崎", "carrier_type": "コミューター", "seat_class": "クラスJ", "seat": "4H", "aircraft": "ERJ190", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 60, "date": "2023-07-30", "airline": "日本航空", "flight_no": "JL3642", "departure": "宮崎", "arrival": "福岡", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "7A", "aircraft": "ERJ190", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 61, "date": "2023-08-16", "airline": "大韓航空", "flight_no": "KE704", "departure": "東京/成田", "arrival": "ソウル/仁川", "carrier_type": "FSC", "seat_class": "普通席", "seat": "30A", "aircraft": "A330-300", "reg": "HL7702", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 62, "date": "2023-08-18", "airline": "大韓航空", "flight_no": "KE1818", "departure": "釜山/金海", "arrival": "ソウル/金浦", "carrier_type": "FSC", "seat_class": "普通席", "seat": "53A", "aircraft": "A220", "reg": "不明", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 63, "date": "2023-08-23", "airline": "アシアナ航空", "flight_no": "OZ106", "departure": "ソウル/仁川", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "14A", "aircraft": "A330-300", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "韓国", "dest_country": "日本", "dest_region": "日本", "note": "大韓航空と合併前"}, {"no": 64, "date": "2023-11-15", "airline": "ジェットスタージャパン", "flight_no": "GK103", "departure": "東京/成田", "arrival": "札幌/新千歳", "carrier_type": "LCC", "seat_class": "普通席", "seat": "6A", "aircraft": "A320ceo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 65, "date": "2023-11-15", "airline": "ジェットスタージャパン", "flight_no": "GK120", "departure": "札幌/新千歳", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "10A", "aircraft": "A321neo", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "当初GK118搭乗予定だったが振替により便変更"}, {"no": 66, "date": "2023-11-27", "airline": "チャイナエアライン", "flight_no": "CI107", "departure": "東京/成田", "arrival": "台北/桃園", "carrier_type": "FSC", "seat_class": "普通席", "seat": "19A", "aircraft": "A330-300", "reg": "B-18317", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "台湾", "dest_country": "台湾", "dest_region": "東アジア", "note": ""}, {"no": 67, "date": "2023-12-01", "airline": "エバー航空", "flight_no": "BR196", "departure": "台北/桃園", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "22A", "aircraft": "A330-300", "reg": "B-16331", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "台湾", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 68, "date": "2023-12-23", "airline": "ANA", "flight_no": "NH249", "departure": "東京/羽田", "arrival": "福岡", "carrier_type": "LCC", "seat_class": "普通席", "seat": "25F", "aircraft": "B777-200", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "スターアライアンス", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 69, "date": "2023-12-26", "airline": "ジンエアー", "flight_no": "LJ262", "departure": "福岡", "arrival": "ソウル/仁川", "carrier_type": "LCC", "seat_class": "普通席", "seat": "34A", "aircraft": "B737-800", "reg": "HL8225", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "台湾", "dest_region": "東アジア", "note": ""}, {"no": 70, "date": "2023-12-26", "airline": "大韓航空", "flight_no": "KE1819", "departure": "ソウル/金浦", "arrival": "釜山/金海", "carrier_type": "LCC", "seat_class": "普通席", "seat": "28A", "aircraft": "A321neo", "reg": "HL8530", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 71, "date": "2023-12-26", "airline": "大韓航空", "flight_no": "KE2137", "departure": "釜山/金海", "arrival": "福岡", "carrier_type": "FSC", "seat_class": "普通席", "seat": "28A", "aircraft": "B737-900", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 72, "date": "2023-12-27", "airline": "ANA", "flight_no": "NH270", "departure": "福岡", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "25K", "aircraft": "B777-200", "reg": "不明", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "スターアライアンス", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 73, "date": "2023-12-29", "airline": "日本航空", "flight_no": "JL175", "departure": "東京/羽田", "arrival": "山形", "carrier_type": "コミューター", "seat_class": "クラスJ", "seat": "5A", "aircraft": "ERJ190", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 74, "date": "2024-01-12", "airline": "日本航空", "flight_no": "JL237", "departure": "東京/羽田", "arrival": "岡山", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "4A", "aircraft": "B737-800", "reg": "不明", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 75, "date": "2024-03-01", "airline": "ジェットスタージャパン", "flight_no": "GK113", "departure": "東京/成田", "arrival": "札幌/新千歳", "carrier_type": "LCC", "seat_class": "普通席", "seat": "26A", "aircraft": "A321neo", "reg": "JA28LR", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 76, "date": "2024-03-01", "airline": "ジェットスタージャパン", "flight_no": "GK118", "departure": "札幌/新千歳", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "10A", "aircraft": "A320ceo", "reg": "JA02JJ", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 77, "date": "2024-07-19", "airline": "日本航空", "flight_no": "JL95", "departure": "東京/羽田", "arrival": "ソウル/金浦", "carrier_type": "FSC", "seat_class": "普通席", "seat": "33F", "aircraft": "B737-800", "reg": "JA317J", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "韓国", "dest_region": "東アジア", "note": "大韓航空(KE5712)を購入して日本航空が運航"}, {"no": 78, "date": "2024-07-21", "airline": "大韓航空", "flight_no": "KE2105", "departure": "ソウル/金浦", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "45A", "aircraft": "A321neo", "reg": "HL8531", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 79, "date": "2024-08-14", "airline": "日本航空", "flight_no": "JL185", "departure": "東京/羽田", "arrival": "小松", "carrier_type": "FSC", "seat_class": "普通席", "seat": "27K", "aircraft": "B737-800", "reg": "JA03RK", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本トランスオーシャン航空によるウェットリース運航"}, {"no": 80, "date": "2024-08-14", "airline": "日本航空", "flight_no": "JL190", "departure": "小松", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "13A", "aircraft": "B737-800", "reg": "JA03RK", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本トランスオーシャン航空によるウェットリース運航"}, {"no": 81, "date": "2024-09-21", "airline": "キャセイパシフィック航空", "flight_no": "CX509", "departure": "東京/成田", "arrival": "香港", "carrier_type": "FSC", "seat_class": "普通席", "seat": "45A", "aircraft": "A350-900", "reg": "B-LRE", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "香港", "dest_region": "東アジア", "note": ""}, {"no": 82, "date": "2024-09-23", "airline": "キャセイパシフィック航空", "flight_no": "CX500", "departure": "香港", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "44A", "aircraft": "A350-900", "reg": "B-LRA", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 83, "date": "2024-10-26", "airline": "日本航空", "flight_no": "JL435", "departure": "東京/羽田", "arrival": "松山", "carrier_type": "FSC", "seat_class": "普通席", "seat": "28A", "aircraft": "B737-800", "reg": "JA334J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 84, "date": "2024-10-28", "airline": "日本航空", "flight_no": "JL2302", "departure": "松山", "arrival": "大阪/伊丹", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "4A", "aircraft": "ERJ170", "reg": "JA221J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 85, "date": "2024-10-28", "airline": "日本航空", "flight_no": "JL130", "departure": "大阪/伊丹", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "18A", "aircraft": "B767-300ER", "reg": "JA618J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 86, "date": "2024-11-03", "airline": "チャイナエアライン", "flight_no": "CI223", "departure": "東京/羽田", "arrival": "台北/松山", "carrier_type": "FSC", "seat_class": "ビジネス", "seat": "2K", "aircraft": "A330-300", "reg": "B-18311", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "台湾", "dest_country": "台湾", "dest_region": "東アジア", "note": ""}, {"no": 87, "date": "2024-11-04", "airline": "チャイナエアライン", "flight_no": "CI222", "departure": "台北/松山", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "36A", "aircraft": "A330-300", "reg": "B-18360", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "台湾", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 88, "date": "2024-11-08", "airline": "日本航空", "flight_no": "JL41", "departure": "東京/羽田", "arrival": "ロンドン/ヒースロー", "carrier_type": "FSC", "seat_class": "普通席", "seat": "51E", "aircraft": "B787-8", "reg": "JA839J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "イギリス", "dest_region": "ヨーロッパ", "note": ""}, {"no": 89, "date": "2024-11-09", "airline": "ブリティッシュエアウェイズ", "flight_no": "BA392", "departure": "ロンドン/ヒースロー", "arrival": "ブリュッセル", "carrier_type": "FSC", "seat_class": "普通席", "seat": "8B", "aircraft": "A319ceo", "reg": "G-EUPK", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "イギリス", "dest_country": "ベルギー", "dest_region": "ヨーロッパ", "note": ""}, {"no": 90, "date": "2024-11-09", "airline": "ブリティッシュエアウェイズ", "flight_no": "BA399", "departure": "ブリュッセル", "arrival": "ロンドン/ヒースロー", "carrier_type": "FSC", "seat_class": "普通席", "seat": "8A", "aircraft": "A320ceo", "reg": "G-TTNL", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "イギリス", "dest_country": "イギリス", "dest_region": "ヨーロッパ", "note": ""}, {"no": 91, "date": "2024-11-10", "airline": "ブリティッシュエアウェイズ", "flight_no": "BA830", "departure": "ロンドン/ヒースロー", "arrival": "ダブリン", "carrier_type": "FSC", "seat_class": "普通席", "seat": "7C", "aircraft": "A320ceo", "reg": "G-TTOE", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "イギリス", "dest_country": "アイルランド", "dest_region": "ヨーロッパ", "note": ""}, {"no": 92, "date": "2024-11-10", "airline": "ブリティッシュエアウェイズ", "flight_no": "BA827", "departure": "ダブリン", "arrival": "ロンドン/ヒースロー", "carrier_type": "FSC", "seat_class": "普通席", "seat": "14B", "aircraft": "A320ceo", "reg": "G-EUUW", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "イギリス", "dest_country": "イギリス", "dest_region": "ヨーロッパ", "note": ""}, {"no": 93, "date": "2024-11-11", "airline": "ブリティッシュエアウェイズ", "flight_no": "BA7", "departure": "ロンドン/ヒースロー", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "37K", "aircraft": "B787-9", "reg": "G-ZBKF", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "イギリス", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 94, "date": "2024-12-07", "airline": "大韓航空", "flight_no": "KE2106", "departure": "東京/羽田", "arrival": "ソウル/金浦", "carrier_type": "FSC", "seat_class": "普通席", "seat": "44A", "aircraft": "A321neo", "reg": "HL8558", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 95, "date": "2024-12-07", "airline": "大韓航空", "flight_no": "KE1129", "departure": "ソウル/金浦", "arrival": "済州", "carrier_type": "FSC", "seat_class": "普通席", "seat": "36F", "aircraft": "A321neo", "reg": "HL8558", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 96, "date": "2024-12-08", "airline": "大韓航空", "flight_no": "KE1218", "departure": "済州", "arrival": "ソウル/金浦", "carrier_type": "FSC", "seat_class": "普通席", "seat": "39C", "aircraft": "A321neo", "reg": "HL8506", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 97, "date": "2024-12-08", "airline": "大韓航空", "flight_no": "KE705", "departure": "ソウル/仁川", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "31A", "aircraft": "A321neo", "reg": "HL8532", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 98, "date": "2024-12-14", "airline": "ユナイテッド航空", "flight_no": "UA827", "departure": "東京/成田", "arrival": "グアム", "carrier_type": "FSC", "seat_class": "普通席", "seat": "27A", "aircraft": "B737-800", "reg": "N39297", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "アメリカ", "dest_country": "アメリカ", "dest_region": "オセアニア", "note": ""}, {"no": 99, "date": "2024-12-16", "airline": "ユナイテッド航空", "flight_no": "UA873", "departure": "グアム", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "27A", "aircraft": "B737-800", "reg": "N33264", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "アメリカ", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 100, "date": "2024-12-22", "airline": "日本航空", "flight_no": "JL113", "departure": "東京/羽田", "arrival": "大阪/伊丹", "carrier_type": "FSC", "seat_class": "普通席", "seat": "56D", "aircraft": "B787-8", "reg": "JA847J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 101, "date": "2024-12-22", "airline": "日本航空", "flight_no": "JL130", "departure": "大阪/伊丹", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "34H", "aircraft": "B787-8", "reg": "JA846J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 102, "date": "2024-12-30", "airline": "キャセイパシフィック航空", "flight_no": "CX509", "departure": "東京/成田", "arrival": "香港", "carrier_type": "FSC", "seat_class": "普通席", "seat": "64A", "aircraft": "A350-900", "reg": "B-LAJ", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "香港", "dest_region": "東アジア", "note": ""}, {"no": 103, "date": "2024-12-30", "airline": "キャセイパシフィック航空", "flight_no": "CX743", "departure": "香港", "arrival": "ハノイ", "carrier_type": "FSC", "seat_class": "普通席", "seat": "46A", "aircraft": "A330-300", "reg": "B-HLQ", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "ベトナム", "dest_region": "東南アジア", "note": ""}, {"no": 104, "date": "2024-12-31", "airline": "ベトナム航空", "flight_no": "VN209", "departure": "ハノイ", "arrival": "ホーチミン", "carrier_type": "FSC", "seat_class": "普通席", "seat": "20A", "aircraft": "A321ceo", "reg": "VN-A603", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "ベトナム", "dest_country": "ベトナム", "dest_region": "東南アジア", "note": ""}, {"no": 105, "date": "2024-12-31", "airline": "ベトナム航空", "flight_no": "VN256", "departure": "ホーチミン", "arrival": "ハノイ", "carrier_type": "FSC", "seat_class": "普通席", "seat": "35A", "aircraft": "B787-9", "reg": "VN-A869", "aircraft_type": "ワイド", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "ベトナム", "dest_country": "ベトナム", "dest_region": "東南アジア", "note": ""}, {"no": 106, "date": "2025-01-01", "airline": "ベトナム航空", "flight_no": "VN921", "departure": "ハノイ", "arrival": "ヴィエンチャン", "carrier_type": "FSC", "seat_class": "普通席", "seat": "24A", "aircraft": "A321ceo", "reg": "VN-A611", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "ベトナム", "dest_country": "ラオス", "dest_region": "東南アジア", "note": ""}, {"no": 107, "date": "2025-01-01", "airline": "ベトナム航空", "flight_no": "VN920", "departure": "ヴィエンチャン", "arrival": "ハノイ", "carrier_type": "FSC", "seat_class": "普通席", "seat": "19A", "aircraft": "A321ceo", "reg": "VN-A608", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "ベトナム", "dest_country": "ベトナム", "dest_region": "東南アジア", "note": ""}, {"no": 108, "date": "2025-01-03", "airline": "キャセイパシフィック航空", "flight_no": "CX742", "departure": "ハノイ", "arrival": "香港", "carrier_type": "FSC", "seat_class": "普通席", "seat": "28A", "aircraft": "A330-300", "reg": "B-HPJ", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "香港", "dest_region": "東アジア", "note": ""}, {"no": 109, "date": "2025-01-04", "airline": "キャセイパシフィック航空", "flight_no": "CX526", "departure": "香港", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "71K", "aircraft": "A350-900", "reg": "B-LRR", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 110, "date": "2025-01-11", "airline": "日本航空", "flight_no": "JL8663", "departure": "東京/成田", "arrival": "台北/桃園", "carrier_type": "FSC", "seat_class": "ビジネス", "seat": "8A", "aircraft": "B767-300ER", "reg": "JA841J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "香港", "dest_region": "東アジア", "note": ""}, {"no": 111, "date": "2025-01-12", "airline": "UNI AIR", "flight_no": "B78811", "departure": "台北/松山", "arrival": "金門", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "13A", "aircraft": "A321ceo", "reg": "B-16221", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "台湾", "dest_country": "台湾", "dest_region": "東アジア", "note": "エバー航空による運航"}, {"no": 112, "date": "2025-01-12", "airline": "MANDARIN AIRLINES", "flight_no": "AE1276", "departure": "金門", "arrival": "台北/松山", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "10A", "aircraft": "B737-800", "reg": "B-18661", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "台湾", "dest_country": "台湾", "dest_region": "東アジア", "note": "チャイナエアラインによる運航"}, {"no": 113, "date": "2025-01-13", "airline": "キャセイパシフィック航空", "flight_no": "CX469", "departure": "台北/桃園", "arrival": "香港", "carrier_type": "FSC", "seat_class": "普通席", "seat": "37A", "aircraft": "A321neo", "reg": "B-HPD", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "香港", "dest_region": "東アジア", "note": ""}, {"no": 114, "date": "2025-01-13", "airline": "キャセイパシフィック航空", "flight_no": "CX402", "departure": "香港", "arrival": "台北/桃園", "carrier_type": "FSC", "seat_class": "普通席", "seat": "48A", "aircraft": "A321neo", "reg": "B-HNN", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "台湾", "dest_region": "東アジア", "note": ""}, {"no": 115, "date": "2025-01-14", "airline": "チャイナエアライン", "flight_no": "CI104", "departure": "台北/桃園", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "ビジネス", "seat": "21A", "aircraft": "B777-300ER", "reg": "B-18001", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "台湾", "dest_country": "日本", "dest_region": "日本", "note": "日本航空(JL5176)を購入してチャイナエアラインが運航"}, {"no": 116, "date": "2025-01-18", "airline": "日本航空", "flight_no": "JL296", "departure": "東京/羽田", "arrival": "山口宇部", "carrier_type": "FSC", "seat_class": "普通席", "seat": "16A", "aircraft": "B737-800", "reg": "JA317J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 117, "date": "2025-01-18", "airline": "日本航空", "flight_no": "JL296", "departure": "山口宇部", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "2C", "aircraft": "B737-800", "reg": "JA312J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 118, "date": "2025-02-22", "airline": "MIATモンゴル航空", "flight_no": "OM502", "departure": "東京/成田", "arrival": "ウランバートル", "carrier_type": "FSC", "seat_class": "普通席", "seat": "11A", "aircraft": "B767-300ER", "reg": "JU-1021", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "モンゴル", "dest_country": "モンゴル", "dest_region": "東アジア", "note": ""}, {"no": 119, "date": "2025-02-24", "airline": "MIATモンゴル航空", "flight_no": "OM501", "departure": "ウランバートル", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "17A", "aircraft": "B737-800", "reg": "JU-1015", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "モンゴル", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 120, "date": "2025-03-01", "airline": "中国東方航空", "flight_no": "MU576", "departure": "東京/羽田", "arrival": "上海/浦東", "carrier_type": "FSC", "seat_class": "ビジネス", "seat": "16A", "aircraft": "B777-300ER", "reg": "B-7347", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "中国", "dest_country": "中国", "dest_region": "東アジア", "note": ""}, {"no": 121, "date": "2025-03-02", "airline": "中国東方航空", "flight_no": "MU575", "departure": "上海/浦東", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "ビジネス", "seat": "10A", "aircraft": "B777-300ER", "reg": "B-7347", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "中国", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 122, "date": "2025-03-22", "airline": "日本航空", "flight_no": "JL23", "departure": "東京/羽田", "arrival": "大連", "carrier_type": "FSC", "seat_class": "普通席", "seat": "48A", "aircraft": "B787-9", "reg": "JA871J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "中国", "dest_region": "東アジア", "note": ""}, {"no": 123, "date": "2025-03-24", "airline": "日本航空", "flight_no": "JL24", "departure": "大連", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "54A", "aircraft": "B787-9", "reg": "JA867J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 124, "date": "2025-03-29", "airline": "チャイナエアライン", "flight_no": "CI107", "departure": "東京/成田", "arrival": "台北/桃園", "carrier_type": "FSC", "seat_class": "ビジネス", "seat": "10A", "aircraft": "A321neo", "reg": "B-18103", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "台湾", "dest_country": "台湾", "dest_region": "東アジア", "note": ""}, {"no": 125, "date": "2025-03-30", "airline": "チャイナエアライン", "flight_no": "CI104", "departure": "台北/桃園", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "ビジネス", "seat": "18K", "aircraft": "B777-300ER", "reg": "B-18002", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "台湾", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 126, "date": "2025-05-02", "airline": "日本航空", "flight_no": "JL6", "departure": "東京/羽田", "arrival": "ニューヨーク/JFK", "carrier_type": "FSC", "seat_class": "普通席", "seat": "55A", "aircraft": "A350-1000", "reg": "JA09WJ", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "アメリカ", "dest_region": "北米", "note": ""}, {"no": 127, "date": "2025-05-03", "airline": "アメリカン航空", "flight_no": "AA4371", "departure": "ニューヨーク/LGA", "arrival": "ワシントン/DCA", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "18A", "aircraft": "ERJ175", "reg": "N105HQ", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "ワンワールド", "airline_country": "アメリカ", "dest_country": "アメリカ", "dest_region": "北米", "note": "エンヴォイエア(アメリカン・イーグル)による運航"}, {"no": 128, "date": "2025-05-03", "airline": "アメリカン航空", "flight_no": "AA4503", "departure": "ワシントン/DCA", "arrival": "ニューヨーク/LGA", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "17A", "aircraft": "ERJ175", "reg": "N427YX", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "ワンワールド", "airline_country": "アメリカ", "dest_country": "アメリカ", "dest_region": "北米", "note": "エンヴォイエア(アメリカン・イーグル)による運航"}, {"no": 129, "date": "2025-05-04", "airline": "デルタ航空", "flight_no": "DL5728", "departure": "ニューヨーク/LGA", "arrival": "ボストン", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "15A", "aircraft": "ERJ175", "reg": "N202JQ", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "アメリカ", "dest_country": "アメリカ", "dest_region": "北米", "note": "リパブリックエアウェイズ(デルタコネクション)による運航"}, {"no": 130, "date": "2025-05-04", "airline": "デルタ航空", "flight_no": "DL5762", "departure": "ボストン", "arrival": "ニューヨーク/LGA", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "15A", "aircraft": "ERJ175", "reg": "N238JQ", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スカイチーム", "airline_country": "アメリカ", "dest_country": "アメリカ", "dest_region": "北米", "note": "リパブリックエアウェイズ(デルタコネクション)による運航"}, {"no": 131, "date": "2025-05-06", "airline": "アメリカン航空", "flight_no": "AA167", "departure": "ニューヨーク/JFK", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "31A", "aircraft": "B787-9", "reg": "N829AN", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "アメリカ", "dest_country": "日本", "dest_region": "日本", "note": "日本航空(JL7009)を購入してアメリカン航空が運航"}, {"no": 132, "date": "2025-05-24", "airline": "日本航空", "flight_no": "JL101", "departure": "東京/羽田", "arrival": "大阪/伊丹", "carrier_type": "FSC", "seat_class": "普通席", "seat": "55E", "aircraft": "B787-8", "reg": "JA847J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 133, "date": "2025-05-24", "airline": "日本航空", "flight_no": "JL138", "departure": "大阪/伊丹", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "16F", "aircraft": "A350-900", "reg": "JA12XJ", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 134, "date": "2025-06-26", "airline": "日本航空", "flight_no": "JL723", "departure": "東京/成田", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "54A", "aircraft": "B767-300ER", "reg": "JA607J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": "マレーシア航空(MH9117)を購入して日本航空が運行"}, {"no": 135, "date": "2025-06-27", "airline": "シンガポール航空", "flight_no": "SQ103", "departure": "クアラルンプール", "arrival": "シンガポール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "50A", "aircraft": "B737-8", "reg": "9V-MBI", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "シンガポール", "dest_country": "シンガポール", "dest_region": "東南アジア", "note": ""}, {"no": 136, "date": "2025-06-28", "airline": "シンガポール航空", "flight_no": "SQ128", "departure": "シンガポール", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "54A", "aircraft": "B737-8", "reg": "9V-MBF", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "シンガポール", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 137, "date": "2025-06-29", "airline": "マレーシア航空", "flight_no": "MH2160", "departure": "クアラルンプール", "arrival": "コタキナバル", "carrier_type": "FSC", "seat_class": "普通席", "seat": "21A", "aircraft": "B737-8", "reg": "9M-MVB", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 138, "date": "2025-06-29", "airline": "マレーシア航空", "flight_no": "MH2631", "departure": "コタキナバル", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "21A", "aircraft": "B737-800", "reg": "9M-MLK", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 139, "date": "2025-06-30", "airline": "マレーシア航空", "flight_no": "MH754", "departure": "クアラルンプール", "arrival": "プノンペン", "carrier_type": "FSC", "seat_class": "普通席", "seat": "9A", "aircraft": "B737-800", "reg": "9M-MXD", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "カンボジア", "dest_region": "東南アジア", "note": "プノンペン側は旧空港(PNH)を利用"}, {"no": 140, "date": "2025-06-30", "airline": "マレーシア航空", "flight_no": "MH763", "departure": "プノンペン", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "5A", "aircraft": "B737-800", "reg": "9M-MXM", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": "プノンペン側は旧空港(PNH)を利用"}, {"no": 141, "date": "2025-07-01", "airline": "マレーシア航空", "flight_no": "MH70", "departure": "クアラルンプール", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "35C", "aircraft": "A330-300", "reg": "9M-MTI", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 142, "date": "2025-07-19", "airline": "Aero K", "flight_no": "RF391", "departure": "東京/成田", "arrival": "清州", "carrier_type": "LCC", "seat_class": "普通席", "seat": "28A", "aircraft": "A320ceo", "reg": "HL8540", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 143, "date": "2025-07-20", "airline": "Aero K", "flight_no": "RF324", "departure": "清州", "arrival": "東京/成田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "15D", "aircraft": "A320ceo", "reg": "HL8365", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 144, "date": "2025-07-27", "airline": "日本航空", "flight_no": "JL255", "departure": "東京/羽田", "arrival": "広島", "carrier_type": "FSC", "seat_class": "普通席", "seat": "35A", "aircraft": "B737-800", "reg": "JA311J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 145, "date": "2025-07-27", "airline": "日本航空", "flight_no": "JL256", "departure": "広島", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "36A", "aircraft": "B737-800", "reg": "JA337J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 146, "date": "2025-08-23", "airline": "日本航空", "flight_no": "JL33", "departure": "東京/羽田", "arrival": "バンコク/スワンナプーム", "carrier_type": "FSC", "seat_class": "普通席", "seat": "50A", "aircraft": "B777-300ER", "reg": "JA737J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "タイ", "dest_region": "東南アジア", "note": ""}, {"no": 147, "date": "2025-08-24", "airline": "バンコクエアウェイズ", "flight_no": "PG123", "departure": "バンコク/スワンナプーム", "arrival": "サムイ", "carrier_type": "FSC", "seat_class": "普通席", "seat": "11A", "aircraft": "A319ceo", "reg": "HS-PPF", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "タイ", "dest_country": "タイ", "dest_region": "東南アジア", "note": ""}, {"no": 148, "date": "2025-08-24", "airline": "バンコクエアウェイズ", "flight_no": "PG1188", "departure": "サムイ", "arrival": "バンコク/スワンナプーム", "carrier_type": "FSC", "seat_class": "普通席", "seat": "16A", "aircraft": "A319ceo", "reg": "HS-PPC", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "タイ", "dest_country": "タイ", "dest_region": "東南アジア", "note": ""}, {"no": 149, "date": "2025-08-25", "airline": "タイ国際航空", "flight_no": "TG203", "departure": "バンコク/スワンナプーム", "arrival": "プーケット", "carrier_type": "FSC", "seat_class": "普通席", "seat": "33A", "aircraft": "A320ceo", "reg": "HS-TXO", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スターアライアンス", "airline_country": "タイ", "dest_country": "タイ", "dest_region": "東南アジア", "note": ""}, {"no": 150, "date": "2025-08-25", "airline": "タイ国際航空", "flight_no": "TG218", "departure": "プーケット", "arrival": "バンコク/スワンナプーム", "carrier_type": "FSC", "seat_class": "普通席", "seat": "41A", "aircraft": "A320ceo", "reg": "HS-TXG", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "スターアライアンス", "airline_country": "タイ", "dest_country": "タイ", "dest_region": "東南アジア", "note": ""}, {"no": 151, "date": "2025-08-26", "airline": "日本航空", "flight_no": "JL32", "departure": "バンコク/スワンナプーム", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "49A", "aircraft": "B787-9", "reg": "JA871J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 152, "date": "2025-09-14", "airline": "日本航空", "flight_no": "JL277", "departure": "東京/羽田", "arrival": "出雲", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "7C", "aircraft": "B767-300ER", "reg": "JA611J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 153, "date": "2025-09-14", "airline": "日本航空", "flight_no": "JL3433", "departure": "出雲", "arrival": "隠岐", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "3C", "aircraft": "ATR42", "reg": "JA02JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行"}, {"no": 154, "date": "2025-09-15", "airline": "日本航空", "flight_no": "JL3434", "departure": "隠岐", "arrival": "出雲", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "6A", "aircraft": "ATR42", "reg": "JA09JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行"}, {"no": 155, "date": "2025-09-15", "airline": "日本航空", "flight_no": "JL280", "departure": "出雲", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "4C", "aircraft": "B767-300ER", "reg": "JA610J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 156, "date": "2025-10-16", "airline": "日本航空", "flight_no": "JL95", "departure": "東京/羽田", "arrival": "ソウル/金浦", "carrier_type": "FSC", "seat_class": "普通席", "seat": "48A", "aircraft": "B787-9", "reg": "JA876J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 157, "date": "2025-10-19", "airline": "日本航空", "flight_no": "JL90", "departure": "ソウル/金浦", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "49A", "aircraft": "B787-9", "reg": "JA875J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 158, "date": "2025-10-25", "airline": "大韓航空", "flight_no": "KE2130", "departure": "東京/成田", "arrival": "釜山/金海", "carrier_type": "FSC", "seat_class": "普通席", "seat": "31A", "aircraft": "A321neo", "reg": "HL8556", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 159, "date": "2025-10-25", "airline": "ティーウェイ航空", "flight_no": "TW926", "departure": "釜山/金海", "arrival": "ソウル/金浦", "carrier_type": "LCC", "seat_class": "普通席", "seat": "27A", "aircraft": "B737-800", "reg": "HL8565", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": "26年からTrinity Airに改称予定"}, {"no": 160, "date": "2025-10-25", "airline": "エアプサン", "flight_no": "BX8827", "departure": "ソウル/金浦", "arrival": "釜山/金海", "carrier_type": "LCC", "seat_class": "普通席", "seat": "20A", "aircraft": "A320ceo", "reg": "HL8309", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 161, "date": "2025-10-26", "airline": "大韓航空", "flight_no": "KE2131", "departure": "釜山/金海", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "38A", "aircraft": "B737-900", "reg": "HL7726", "aircraft_type": "ナロー", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "韓国", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 162, "date": "2025-11-01", "airline": "スターフライヤー", "flight_no": "7G21", "departure": "東京/羽田", "arrival": "大阪/関西", "carrier_type": "MCC", "seat_class": "普通席", "seat": "12A", "aircraft": "A320ceo", "reg": "JA20MC", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 163, "date": "2025-11-01", "airline": "日本航空", "flight_no": "JL138", "departure": "大阪/伊丹", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "51C", "aircraft": "B787-8", "reg": "JA848J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 164, "date": "2025-11-08", "airline": "スカイマーク", "flight_no": "BC117", "departure": "東京/羽田", "arrival": "神戸", "carrier_type": "MCC", "seat_class": "普通席", "seat": "11A", "aircraft": "B737-800", "reg": "JA20MC", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "窓側の席だったが窓なし席だった"}, {"no": 165, "date": "2025-11-09", "airline": "日本航空", "flight_no": "JL126", "departure": "大阪/伊丹", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "19D", "aircraft": "B767-300ER", "reg": "JA848J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 166, "date": "2025-11-22", "airline": "日本航空", "flight_no": "JL909", "departure": "東京/羽田", "arrival": "那覇", "carrier_type": "FSC", "seat_class": "普通席", "seat": "20K", "aircraft": "A350-900", "reg": "JA12XJ", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 167, "date": "2025-11-22", "airline": "日本トランスオーシャン航空", "flight_no": "NU565", "departure": "那覇", "arrival": "宮古", "carrier_type": "FSC", "seat_class": "普通席", "seat": "16K", "aircraft": "B737-800", "reg": "JA06RK", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 168, "date": "2025-11-22", "airline": "琉球エアコミューター", "flight_no": "NU804", "departure": "宮古", "arrival": "那覇", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "13A", "aircraft": "DHC8-400", "reg": "JA82RC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "JALグループだがワンワールド未加盟"}, {"no": 169, "date": "2025-11-23", "airline": "日本航空", "flight_no": "JL916", "departure": "那覇", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "7D", "aircraft": "A350-900", "reg": "JA03XJ", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 170, "date": "2025-11-29", "airline": "日本航空", "flight_no": "JL101", "departure": "東京/羽田", "arrival": "大阪/伊丹", "carrier_type": "FSC", "seat_class": "普通席", "seat": "46G", "aircraft": "B787-8", "reg": "JA847J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 171, "date": "2025-11-29", "airline": "日本航空", "flight_no": "JL2405", "departure": "大阪/伊丹", "arrival": "鹿児島", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "21A", "aircraft": "ERJ190", "reg": "JA249J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 172, "date": "2025-11-29", "airline": "日本航空", "flight_no": "JL2410", "departure": "鹿児島", "arrival": "大阪伊丹", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "13A", "aircraft": "ERJ170", "reg": "JA212J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 173, "date": "2025-11-29", "airline": "日本航空", "flight_no": "JL2325", "departure": "大阪/伊丹", "arrival": "但馬", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "2D", "aircraft": "ATR42", "reg": "JA03JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行"}, {"no": 174, "date": "2025-11-30", "airline": "日本航空", "flight_no": "JL2324", "departure": "但馬", "arrival": "大阪/伊丹", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "5B", "aircraft": "ATR42", "reg": "JA03JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行"}, {"no": 175, "date": "2025-11-30", "airline": "日本航空", "flight_no": "JL2057", "departure": "大阪/伊丹", "arrival": "福岡", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "23A", "aircraft": "ERJ190", "reg": "JA244J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 176, "date": "2025-11-30", "airline": "日本航空", "flight_no": "JL328", "departure": "福岡", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "16K", "aircraft": "A350-900", "reg": "JA02XJ", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 177, "date": "2025-12-06", "airline": "日本航空", "flight_no": "JL175", "departure": "東京/羽田", "arrival": "山形", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "26A", "aircraft": "ERJ190", "reg": "JA249J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 178, "date": "2025-12-06", "airline": "日本航空", "flight_no": "JL2236", "departure": "山形", "arrival": "大阪伊丹", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "14A", "aircraft": "ERJ175", "reg": "JA226J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "J-AIRによる運航"}, {"no": 179, "date": "2025-12-06", "airline": "日本航空", "flight_no": "JL134", "departure": "大阪/伊丹", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "30E", "aircraft": "A350-900", "reg": "JA04XJ", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 180, "date": "2025-12-13", "airline": "日本航空", "flight_no": "JL585", "departure": "東京/羽田", "arrival": "函館", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "5H", "aircraft": "B767-300ER", "reg": "JA659J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 181, "date": "2025-12-13", "airline": "日本航空", "flight_no": "JL2891", "departure": "函館", "arrival": "奥尻", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "5A", "aircraft": "ATR42", "reg": "JA13HC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "北海道エアシステムによる運行"}, {"no": 182, "date": "2025-12-14", "airline": "日本航空", "flight_no": "JL2890", "departure": "奥尻", "arrival": "函館", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "5A", "aircraft": "ATR42", "reg": "JA13HC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "北海道エアシステムによる運行"}, {"no": 183, "date": "2025-12-14", "airline": "日本航空", "flight_no": "JL586", "departure": "函館", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "5K", "aircraft": "B767-300ER", "reg": "JA602J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 184, "date": "2025-12-30", "airline": "ハワイアン航空", "flight_no": "HA824", "departure": "東京/成田", "arrival": "シアトル", "carrier_type": "FSC", "seat_class": "普通席", "seat": "29A", "aircraft": "A330-200", "reg": "N380HA", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "アメリカ", "dest_country": "アメリカ", "dest_region": "北米", "note": "アラスカ航空(AS8424)を購入してハワイアン航空が運航"}, {"no": 185, "date": "2026-01-07", "airline": "日本航空", "flight_no": "JL67", "departure": "シアトル", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "50A", "aircraft": "B787-9", "reg": "JA861J", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 186, "date": "2026-01-09", "airline": "日本航空", "flight_no": "JL113", "departure": "東京/羽田", "arrival": "大阪/伊丹", "carrier_type": "FSC", "seat_class": "普通席", "seat": "33J", "aircraft": "B787-8", "reg": "JA848J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 187, "date": "2026-01-09", "airline": "日本航空", "flight_no": "JL138", "departure": "大阪/伊丹", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "47E", "aircraft": "B767-300ER", "reg": "JA603J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 188, "date": "2026-01-10", "airline": "日本航空", "flight_no": "JL201", "departure": "東京/羽田", "arrival": "名古屋/中部", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "5A", "aircraft": "B737-800", "reg": "JA321J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 189, "date": "2026-01-10", "airline": "日本航空", "flight_no": "JL208", "departure": "名古屋/中部", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "5K", "aircraft": "B737-800", "reg": "JA304J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 190, "date": "2026-01-17", "airline": "日本航空", "flight_no": "JL163", "departure": "東京/羽田", "arrival": "秋田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "33K", "aircraft": "ERJ190", "reg": "JA254J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 191, "date": "2026-01-17", "airline": "日本航空", "flight_no": "JL166", "departure": "秋田", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "クラスJ", "seat": "3A", "aircraft": "ERJ190", "reg": "JA242J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 192, "date": "2026-01-24", "airline": "日本航空", "flight_no": "JL307", "departure": "東京/羽田", "arrival": "福岡", "carrier_type": "FSC", "seat_class": "ファースト", "seat": "2A", "aircraft": "A350-900", "reg": "JA09XJ", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 193, "date": "2026-01-24", "airline": "オリエンタルエアブリッジ", "flight_no": "OC95", "departure": "福岡", "arrival": "五島福江", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "4A", "aircraft": "ATR42", "reg": "JA20RC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本航空(JL4095)を購入してオリエンタルエアブリッジが運航"}, {"no": 194, "date": "2026-01-24", "airline": "オリエンタルエアブリッジ", "flight_no": "OC78", "departure": "五島福江", "arrival": "長崎", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "5A", "aircraft": "ATR42", "reg": "JA10RC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本航空(JL4078)を購入してオリエンタルエアブリッジが運航"}, {"no": 195, "date": "2026-01-24", "airline": "日本航空", "flight_no": "JL616", "departure": "長崎", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "35A", "aircraft": "B737-800", "reg": "JA308J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 196, "date": "2026-02-14", "airline": "日本航空", "flight_no": "JL309", "departure": "東京/羽田", "arrival": "福岡", "carrier_type": "FSC", "seat_class": "普通席", "seat": "35A", "aircraft": "B737-800", "reg": "JA327J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 197, "date": "2026-02-14", "airline": "日本航空", "flight_no": "JL3673", "departure": "福岡", "arrival": "屋久島", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "9A", "aircraft": "ATR42", "reg": "JA09JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行"}, {"no": 198, "date": "2026-02-14", "airline": "日本航空", "flight_no": "JL3756", "departure": "屋久島", "arrival": "鹿児島", "carrier_type": "コミューター", "seat_class": "普通席", "seat": "13D", "aircraft": "ATR72", "reg": "JA06JC", "aircraft_type": "プロペラ", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": "日本エアコミューターによる運行"}, {"no": 199, "date": "2026-02-14", "airline": "日本航空", "flight_no": "JL654", "departure": "鹿児島", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "27K", "aircraft": "B737-800", "reg": "JA343J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 200, "date": "2026-02-21", "airline": "日本航空", "flight_no": "JL215", "departure": "東京/羽田", "arrival": "南紀白浜", "carrier_type": "FSC", "seat_class": "普通席", "seat": "29K", "aircraft": "B737-800", "reg": "JA331J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 201, "date": "2026-02-21", "airline": "日本航空", "flight_no": "JL218", "departure": "南紀白浜", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "32A", "aircraft": "B737-800", "reg": "JA349J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 202, "date": "2026-03-07", "airline": "アシアナ航空", "flight_no": "OZ101", "departure": "東京/成田", "arrival": "ソウル/仁川", "carrier_type": "FSC", "seat_class": "ビジネス", "seat": "8K", "aircraft": "A380-800", "reg": "HL7625", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": "大韓航空と合併後"}, {"no": 203, "date": "2026-03-07", "airline": "チェジュ航空", "flight_no": "7C137", "departure": "ソウル/金浦", "arrival": "済州", "carrier_type": "LCC", "seat_class": "普通席", "seat": "18A", "aircraft": "B737-800", "reg": "HL8032", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 204, "date": "2026-03-07", "airline": "イースター航空", "flight_no": "ZE226", "departure": "済州", "arrival": "ソウル/金浦", "carrier_type": "LCC", "seat_class": "普通席", "seat": "9A", "aircraft": "B737-800", "reg": "HL8588", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 205, "date": "2026-03-08", "airline": "ジンエアー", "flight_no": "LJ511", "departure": "ソウル/金浦", "arrival": "済州", "carrier_type": "LCC", "seat_class": "普通席", "seat": "34A", "aircraft": "B737-900", "reg": "HL7724", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 206, "date": "2026-03-08", "airline": "エアソウル", "flight_no": "RS904", "departure": "済州", "arrival": "ソウル/金浦", "carrier_type": "LCC", "seat_class": "普通席", "seat": "3A", "aircraft": "A321ceo", "reg": "HL7789", "aircraft_type": "ナロー", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "韓国", "dest_country": "韓国", "dest_region": "東アジア", "note": ""}, {"no": 207, "date": "2026-03-08", "airline": "エチオピア航空", "flight_no": "ET672", "departure": "ソウル/仁川", "arrival": "東京/成田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "25A", "aircraft": "B787-8", "reg": "ET-AOT", "aircraft_type": "ワイド", "domestic": "国際線", "alliance": "スターアライアンス", "airline_country": "エチオピア", "dest_country": "日本", "dest_region": "日本", "note": "アディスアベバ～ソウル/仁川の以遠権フライト"}, {"no": 208, "date": "2026-03-28", "airline": "日本航空", "flight_no": "JL221", "departure": "東京/羽田", "arrival": "大阪/関西", "carrier_type": "FSC", "seat_class": "普通席", "seat": "25A", "aircraft": "B737-800", "reg": "JA333J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 209, "date": "2026-03-29", "airline": "日本航空", "flight_no": "JL124", "departure": "大阪/伊丹", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "39H", "aircraft": "B787-8", "reg": "JA846J", "aircraft_type": "ワイド", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 210, "date": "2026-04-04", "airline": "Peach", "flight_no": "MM304", "departure": "東京/成田", "arrival": "大阪/関西", "carrier_type": "LCC", "seat_class": "普通席", "seat": "6A", "aircraft": "A320ceo", "reg": "JA10VA", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "未加入(その他)", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 211, "date": "2026-04-04", "airline": "日本航空", "flight_no": "JL228", "departure": "大阪/関西", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "29A", "aircraft": "B737-800", "reg": "JA323J", "aircraft_type": "ナロー", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 212, "date": "2026-05-04", "airline": "キャセイパシフィック航空", "flight_no": "CX543", "departure": "東京/羽田", "arrival": "香港", "carrier_type": "FSC", "seat_class": "普通席", "seat": "41A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "香港", "dest_region": "東アジア", "note": ""}, {"no": 213, "date": "2026-05-04", "airline": "キャセイパシフィック航空", "flight_no": "CX729", "departure": "香港", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "25A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 214, "date": "2026-05-05", "airline": "マレーシア航空", "flight_no": "MH1138", "departure": "クアラルンプール", "arrival": "ペナン", "carrier_type": "FSC", "seat_class": "普通席", "seat": "9A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "海外国内線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 215, "date": "2026-05-05", "airline": "マレーシア航空", "flight_no": "MH1165", "departure": "ペナン", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "7A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "海外国内線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 216, "date": "2026-05-06", "airline": "エアアジア", "flight_no": "AK6334", "departure": "クアラルンプール", "arrival": "ランカウイ", "carrier_type": "LCC", "seat_class": "普通席", "seat": "32A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "海外国内線", "alliance": "未加入(その他)", "airline_country": "マレーシア", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 217, "date": "2026-05-06", "airline": "マレーシア航空", "flight_no": "MH1459", "departure": "ランカウイ", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "6A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "海外国内線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 218, "date": "2026-05-07", "airline": "マレーシア航空", "flight_no": "MH711", "departure": "クアラルンプール", "arrival": "ジャカルタ", "carrier_type": "FSC", "seat_class": "普通席", "seat": "10A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "インドネシア", "dest_region": "東南アジア", "note": ""}, {"no": 219, "date": "2026-05-07", "airline": "KLMオランダ航空", "flight_no": "KL810", "departure": "ジャカルタ", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "38A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国際線", "alliance": "スカイチーム", "airline_country": "オランダ", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": "ジャカルタ〜クアラルンプール〜アムステルダムの途中まで利用"}, {"no": 220, "date": "2026-05-08", "airline": "バティクエアマレーシア", "flight_no": "OD803", "departure": "クアラルンプール", "arrival": "シンガポール", "carrier_type": "MCC", "seat_class": "普通席", "seat": "9A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "マレーシア", "dest_country": "シンガポール", "dest_region": "東南アジア", "note": "旧マリンドエア"}, {"no": 221, "date": "2026-05-09", "airline": "マレーシア航空", "flight_no": "MH616", "departure": "シンガポール", "arrival": "クアラルンプール", "carrier_type": "FSC", "seat_class": "普通席", "seat": "11A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "マレーシア", "dest_country": "マレーシア", "dest_region": "東南アジア", "note": ""}, {"no": 222, "date": "2026-05-09", "airline": "キャセイパシフィック航空", "flight_no": "CX730", "departure": "クアラルンプール", "arrival": "香港", "carrier_type": "FSC", "seat_class": "普通席", "seat": "26A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国際線", "alliance": "ワンワールド", "airline_country": "香港", "dest_country": "香港", "dest_region": "東アジア", "note": ""}, {"no": 223, "date": "2026-05-09", "airline": "香港エクスプレス", "flight_no": "UO628", "departure": "香港", "arrival": "東京/羽田", "carrier_type": "LCC", "seat_class": "普通席", "seat": "", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国際線", "alliance": "未加入(その他)", "airline_country": "香港", "dest_country": "日本", "dest_region": "日本", "note": "キャセイパシフィック航空(CX5628)を購入して香港エクスプレスが運行"}, {"no": 224, "date": "2026-05-10", "airline": "日本航空", "flight_no": "JL101", "departure": "東京/羽田", "arrival": "大阪/伊丹", "carrier_type": "FSC", "seat_class": "普通席", "seat": "31A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 225, "date": "2026-05-10", "airline": "日本航空", "flight_no": "JL2005", "departure": "大阪/伊丹", "arrival": "札幌/新千歳", "carrier_type": "FSC", "seat_class": "普通席", "seat": "18G", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}, {"no": 226, "date": "2026-05-10", "airline": "日本航空", "flight_no": "JL528", "departure": "札幌/新千歳", "arrival": "東京/羽田", "carrier_type": "FSC", "seat_class": "普通席", "seat": "24A", "aircraft": "", "reg": "", "aircraft_type": "", "domestic": "国内線", "alliance": "ワンワールド", "airline_country": "日本", "dest_country": "日本", "dest_region": "日本", "note": ""}];
+
+let state = loadState();
+let currentTab = "summary";
+let currentDetailNo = null;
+let filterActive = { domestic: null, carrier: null, alliance: null, year: null };
+let searchQuery = "";
+
+function loadState() {
+  try {
+    const s = localStorage.getItem("flight_mgr_v1");
+    if (s) return JSON.parse(s);
+  } catch(e) {}
+  return { extras: [], photos: {}, notes: {}, edits: {} };
+}
+function saveState() {
+  localStorage.setItem("flight_mgr_v1", JSON.stringify(state));
+}
+
+function allFlights() {
+  const extras = (state.extras || []);
+  return [...BASE_FLIGHTS, ...extras].sort((a,b) => {
+    if (a.date < b.date) return -1;
+    if (a.date > b.date) return 1;
+    return a.no - b.no;
+  });
+}
+
+function getFlight(no) {
+  return allFlights().find(f => f.no === no);
+}
+
+// ===== BADGE =====
+function badgeCarrier(ct) {
+  const map = { FSC: "badge-fsc", LCC: "badge-lcc", MCC: "badge-mcc", "コミューター": "badge-com" };
+  return `<span class="fc-badge ${map[ct]||'badge-fsc'}">${ct||''}</span>`;
+}
+function badgeDomestic(d) {
+  const map = { "国内線": "badge-dom", "国際線": "badge-int", "海外国内線": "badge-ovs" };
+  return `<span class="fc-badge ${map[d]||''}">${d||''}</span>`;
+}
+function allianceColor(a) {
+  const map = {"ワンワールド":"#c0392b","スターアライアンス":"#2980b9","スカイチーム":"#16a085","未加入(その他)":"#7f8c8d"};
+  return map[a] || "#7f8c8d";
+}
+
+// ===== SUMMARY =====
+function renderSummary() {
+  const flights = allFlights();
+  const total = flights.length;
+  const countries = new Set(flights.map(f => f.dest_country).filter(Boolean));
+  const airlines = new Set(flights.map(f => f.airline).filter(Boolean));
+
+  document.getElementById("totalCount").textContent = total;
+  document.getElementById("countryCount").textContent = countries.size;
+
+  // Counts
+  const domestic = flights.filter(f => f.domestic === "国内線").length;
+  const intl = flights.filter(f => f.domestic === "国際線").length;
+  const overseasDom = flights.filter(f => f.domestic === "海外国内線").length;
+
+  const allianceCounts = {};
+  flights.forEach(f => { if(f.alliance) allianceCounts[f.alliance] = (allianceCounts[f.alliance]||0)+1; });
+  const carrierCounts = {};
+  flights.forEach(f => { if(f.carrier_type) carrierCounts[f.carrier_type] = (carrierCounts[f.carrier_type]||0)+1; });
+  const airlineCounts = {};
+  flights.forEach(f => { if(f.airline) airlineCounts[f.airline] = (airlineCounts[f.airline]||0)+1; });
+  const yearCounts = {};
+  flights.forEach(f => { if(f.date) { const y=f.date.slice(0,4); yearCounts[y]=(yearCounts[y]||0)+1; } });
+
+  const topAirlines = Object.entries(airlineCounts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const topAlliances = Object.entries(allianceCounts).sort((a,b)=>b[1]-a[1]);
+  const maxAirline = topAirlines[0]?.[1]||1;
+  const years = Object.keys(yearCounts).sort();
+  const maxYear = Math.max(...Object.values(yearCounts));
+
+  const acTypeC = {};
+  flights.forEach(f => { if(f.aircraft_type) acTypeC[f.aircraft_type]=(acTypeC[f.aircraft_type]||0)+1; });
+  const acTypeParts = Object.entries(acTypeC).map(([k,v])=>`${k}:${v}`).join(" / ");
+
+  // Photos count
+  const photoCount = Object.keys(state.photos||{}).filter(k => (state.photos[k]||[]).length > 0).length;
+
+  const el = document.getElementById("summary");
+  el.innerHTML = `
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="s-label">TOTAL</div>
+        <div class="s-big" style="color:var(--accent)">${total}</div>
+        <div class="s-sub">フライト</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">COUNTRIES</div>
+        <div class="s-big" style="color:var(--green)">${countries.size}</div>
+        <div class="s-sub">訪問国・地域</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">AIRLINES</div>
+        <div class="s-big" style="color:var(--gold)">${airlines.size}</div>
+        <div class="s-sub">利用航空会社</div>
+      </div>
+      <div class="summary-card">
+        <div class="s-label">PHOTOS</div>
+        <div class="s-big" style="color:var(--purple)">${photoCount}</div>
+        <div class="s-sub">写真付きフライト</div>
+      </div>
+
+      <div class="summary-card wide">
+        <div class="s-label">国内外区分</div>
+        <div class="bar-row">
+          <div class="bar-item">
+            <div class="bar-label" style="color:var(--green)">国内線</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${domestic/total*100}%;background:var(--green)"></div></div>
+            <div class="bar-count">${domestic}</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label" style="color:var(--accent)">国際線</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${intl/total*100}%;background:var(--accent)"></div></div>
+            <div class="bar-count">${intl}</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-label" style="color:var(--purple)">海外国内線</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${overseasDom/total*100}%;background:var(--purple)"></div></div>
+            <div class="bar-count">${overseasDom}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-card wide">
+        <div class="s-label">航空連合</div>
+        <div class="bar-row">
+          ${topAlliances.map(([a,c])=>`
+            <div class="bar-item">
+              <div class="bar-label" style="color:${allianceColor(a)}">${a}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${c/total*100}%;background:${allianceColor(a)}"></div></div>
+              <div class="bar-count">${c}</div>
+            </div>`).join("")}
+        </div>
+      </div>
+
+      <div class="summary-card wide">
+        <div class="s-label">航空会社 TOP</div>
+        <div class="bar-row">
+          ${topAirlines.map(([a,c],i)=>`
+            <div class="bar-item">
+              <div class="bar-label">${a}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${c/maxAirline*100}%;background:var(--accent)"></div></div>
+              <div class="bar-count">${c}</div>
+            </div>`).join("")}
+        </div>
+      </div>
+
+      <div class="summary-card wide">
+        <div class="s-label">年別フライト数</div>
+        <div class="year-row">
+          ${years.map(y=>`
+            <div class="year-col">
+              <div class="year-cnt">${yearCounts[y]}</div>
+              <div class="year-bar-wrap">
+                <div class="year-bar" style="height:${yearCounts[y]/maxYear*100}%;background:var(--accent);opacity:0.7"></div>
+              </div>
+              <div class="year-lbl">${y.slice(2)}</div>
+            </div>`).join("")}
+        </div>
+      </div>
+
+      <div class="summary-card wide">
+        <div class="s-label">キャリア種別</div>
+        <div class="bar-row">
+          ${Object.entries(carrierCounts).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`
+            <div class="bar-item">
+              <div class="bar-label">${t}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${c/total*100}%;background:var(--gold)"></div></div>
+              <div class="bar-count">${c}</div>
+            </div>`).join("")}
+        </div>
+        <div style="margin-top:8px;font-size:10px;color:var(--muted);font-family:var(--font-mono)">${acTypeParts}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ===== LIST =====
+function renderList() {
+  const el = document.getElementById("list");
+  let flights = allFlights().slice().reverse();
+
+  // Search
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    flights = flights.filter(f =>
+      (f.airline||"").toLowerCase().includes(q) ||
+      (f.departure||"").toLowerCase().includes(q) ||
+      (f.arrival||"").toLowerCase().includes(q) ||
+      (f.flight_no||"").toLowerCase().includes(q) ||
+      (f.aircraft||"").toLowerCase().includes(q) ||
+      (f.dest_country||"").toLowerCase().includes(q) ||
+      (f.date||"").includes(q)
+    );
+  }
+
+  // Filters
+  if (filterActive.domestic) flights = flights.filter(f => f.domestic === filterActive.domestic);
+  if (filterActive.carrier) flights = flights.filter(f => f.carrier_type === filterActive.carrier);
+  if (filterActive.alliance) flights = flights.filter(f => f.alliance === filterActive.alliance);
+  if (filterActive.year) flights = flights.filter(f => f.date && f.date.startsWith(filterActive.year));
+
+  // Get unique years for filter
+  const allF = allFlights();
+  const years = [...new Set(allF.map(f=>f.date?.slice(0,4)).filter(Boolean))].sort().reverse();
+
+  el.innerHTML = `
+    <div class="search-bar">
+      <input class="search-input" placeholder="🔍 航空会社・空港・路線で検索..." value="${searchQuery}" oninput="onSearch(this.value)">
+    </div>
+    <div class="filter-row" id="filterRow">
+      <button class="filter-btn ${!filterActive.domestic&&!filterActive.carrier&&!filterActive.alliance&&!filterActive.year?'active':''}" onclick="clearFilters()">すべて</button>
+      <button class="filter-btn ${filterActive.domestic==='国内線'?'active':''}" onclick="setFilter('domestic','国内線')">国内線</button>
+      <button class="filter-btn ${filterActive.domestic==='国際線'?'active':''}" onclick="setFilter('domestic','国際線')">国際線</button>
+      <button class="filter-btn ${filterActive.domestic==='海外国内線'?'active':''}" onclick="setFilter('domestic','海外国内線')">海外国内線</button>
+      <button class="filter-btn ${filterActive.carrier==='FSC'?'active':''}" onclick="setFilter('carrier','FSC')">FSC</button>
+      <button class="filter-btn ${filterActive.carrier==='LCC'?'active':''}" onclick="setFilter('carrier','LCC')">LCC</button>
+      ${years.slice(0,8).map(y=>`<button class="filter-btn ${filterActive.year===y?'active':''}" onclick="setFilter('year','${y}')">${y}</button>`).join("")}
+    </div>
+    <div class="flight-count">${flights.length} FLIGHTS</div>
+    <div id="flightCards">
+      ${flights.map(f => renderFlightCard(f)).join("")}
+    </div>
+  `;
+}
+
+function renderFlightCard(f) {
+  const photos = state.photos[f.no] || [];
+  const hasPhoto = photos.length > 0;
+  const photoHtml = hasPhoto
+    ? `<img src="${photos[0]}" alt="photo">`
+    : `<span class="fc-photo-placeholder">✈</span>`;
+
+  const domesticColor = f.domestic === "国内線" ? "var(--green)" : f.domestic === "国際線" ? "var(--accent)" : "var(--purple)";
+
+  return `<div class="flight-card" onclick="openDetail(${f.no})">
+    <div class="fc-photo">${photoHtml}</div>
+    <div class="fc-body">
+      <div class="fc-top">
+        <span class="fc-no">#${f.no}</span>
+        <span class="fc-date">${f.date}</span>
+        ${badgeCarrier(f.carrier_type)}
+        ${hasPhoto ? '<div class="has-photo-dot"></div>' : ''}
+      </div>
+      <div class="fc-route">
+        <span>${f.departure||'—'}</span>
+        <span class="fc-arrow">→</span>
+        <span>${f.arrival||'—'}</span>
+      </div>
+      <div class="fc-info">
+        <span class="fc-airline">${f.airline||''}</span>
+        <span class="fc-aircraft">${f.flight_no||''} ${f.aircraft?'· '+f.aircraft:''}</span>
+      </div>
+    </div>
+    <div class="fc-chevron">›</div>
+  </div>`;
+}
+
+function onSearch(val) {
+  searchQuery = val;
+  renderList();
+}
+function setFilter(type, val) {
+  if (filterActive[type] === val) filterActive[type] = null;
+  else filterActive[type] = val;
+  renderList();
+}
+function clearFilters() {
+  filterActive = { domestic: null, carrier: null, alliance: null, year: null };
+  searchQuery = "";
+  renderList();
+}
+
+// ===== DETAIL =====
+function openDetail(no) {
+  currentDetailNo = no;
+  const f = getFlight(no);
+  if (!f) return;
+  const overlay = document.getElementById("detailOverlay");
+  overlay.style.display = "block";
+  document.body.style.overflow = "hidden";
+  renderDetail(f);
+}
+
+function closeDetail() {
+  document.getElementById("detailOverlay").style.display = "none";
+  document.body.style.overflow = "";
+  currentDetailNo = null;
+  renderList();
+  renderSummary();
+}
+
+function renderDetail(f) {
+  const photos = state.photos[f.no] || [];
+  const note = state.notes[f.no] || f.note || "";
+
+  const domesticBadge = { "国内線":"badge-dom","国際線":"badge-int","海外国内線":"badge-ovs" }[f.domestic]||"";
+
+  const photoGrid = photos.map((src, idx) => `
+    <div class="photo-thumb">
+      <img src="${src}" alt="photo ${idx+1}">
+      <button class="del-photo" onclick="deletePhoto(${f.no},${idx})">×</button>
+    </div>
+  `).join("") + `
+    <div class="photo-upload-btn" onclick="triggerPhotoUpload(${f.no})">
+      <span>📷</span>
+      <span>追加</span>
+    </div>
+  `;
+
+  const detail = document.getElementById("detailPage");
+  detail.innerHTML = `
+    <div class="modal-header">
+      <button class="back-btn" onclick="closeDetail()">← 戻る</button>
+      <div>
+        <div class="modal-header-title">${f.departure||'—'} → ${f.arrival||'—'}</div>
+        <div class="modal-header-sub">#${f.no} · ${f.date}</div>
+      </div>
+    </div>
+
+    <!-- Route Visual -->
+    <div class="route-visual">
+      <div class="rv-airport">
+        <div class="rv-iata">${getIATA(f.departure)}</div>
+        <div class="rv-city">${f.departure||'—'}</div>
+      </div>
+      <div class="rv-line">
+        <div class="rv-plane">✈</div>
+        <div class="rv-track"></div>
+        <div style="font-size:10px;color:var(--muted);font-family:var(--font-mono);margin-top:2px">${f.flight_no||''}</div>
+      </div>
+      <div class="rv-airport">
+        <div class="rv-iata">${getIATA(f.arrival)}</div>
+        <div class="rv-city">${f.arrival||'—'}</div>
+      </div>
+    </div>
+
+    <!-- Photos -->
+    <div class="photo-section">
+      <div class="photo-section-title">📷 PHOTOS</div>
+      <div class="photo-grid">${photoGrid}</div>
+    </div>
+
+    <!-- Flight Info -->
+    <div class="detail-section">
+      <div class="detail-card">
+        <div class="detail-card-header">フライト情報</div>
+        <div class="detail-row">
+          <div class="detail-key">日付</div>
+          <div class="detail-val">${f.date||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">便名</div>
+          <div class="detail-val">${f.flight_no||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">航空会社</div>
+          <div class="detail-val">${f.airline||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">出発地</div>
+          <div class="detail-val">${f.departure||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">到着地</div>
+          <div class="detail-val">${f.arrival||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">クラス</div>
+          <div class="detail-val">${f.seat_class||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">座席</div>
+          <div class="detail-val">${f.seat && f.seat !== '不明' ? f.seat : '—'}</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">機材情報</div>
+        <div class="detail-row">
+          <div class="detail-key">機材</div>
+          <div class="detail-val${!f.aircraft||f.aircraft==='不明'?' empty':''}">${f.aircraft && f.aircraft!=='不明' ? f.aircraft : '不明'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">機体番号</div>
+          <div class="detail-val${!f.reg||f.reg==='不明'?' empty':''}">${f.reg && f.reg!=='不明' ? f.reg : '不明'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">機材区分</div>
+          <div class="detail-val">${f.aircraft_type||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">運行種別</div>
+          <div class="detail-val">${f.carrier_type||'—'}</div>
+        </div>
+      </div>
+
+      <div class="detail-card">
+        <div class="detail-card-header">路線情報</div>
+        <div class="detail-row">
+          <div class="detail-key">国内外</div>
+          <div class="detail-val">${f.domestic||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">航空連合</div>
+          <div class="detail-val" style="color:${allianceColor(f.alliance)}">${f.alliance||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">航空会社国籍</div>
+          <div class="detail-val">${f.airline_country||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">目的国</div>
+          <div class="detail-val">${f.dest_country||'—'}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-key">地方</div>
+          <div class="detail-val">${f.dest_region||'—'}</div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="detail-card-header" style="border-radius:var(--radius) var(--radius) 0 0;background:var(--surface2);border:1px solid var(--border);border-bottom:none;padding:8px 14px;font-size:9px;color:var(--accent);letter-spacing:3px;font-family:var(--font-mono)">メモ</div>
+      <textarea class="notes-area" id="noteArea" placeholder="メモを入力...">${note}</textarea>
+      <button class="save-btn" onclick="saveNote(${f.no})">💾 メモを保存</button>
+    </div>
+  `;
+}
+
+function getIATA(city) {
+  const map = {
+    "東京/成田":"NRT","東京/羽田":"HND","大阪/関西":"KIX","大阪/伊丹":"ITM",
+    "ホノルル":"HNL","ケアンズ":"CNS","ジャカルタ":"CGK","ロサンゼルス":"LAX",
+    "ブリスベン":"BNE","福岡":"FUK","札幌/新千歳":"CTS","名古屋/中部":"NGO",
+    "シドニー":"SYD","メルボルン":"MEL","バンコク/スワンナプーム":"BKK",
+    "シンガポール":"SIN","ソウル/仁川":"ICN","香港":"HKG","台北/桃園":"TPE",
+    "パリ":"CDG","ロンドン":"LHR","フランクフルト":"FRA","アムステルダム":"AMS",
+    "ニューヨーク":"JFK","シカゴ":"ORD","サンフランシスコ":"SFO","バンクーバー":"YVR",
+    "クアラルンプール":"KUL","ジャカルタ":"CGK","デリー":"DEL","ムンバイ":"BOM",
+    "ドバイ":"DXB","イスタンブール":"IST","広島":"HIJ","仙台":"SDJ","那覇":"OKA",
+    "高松":"TAK","松山":"MYJ","長崎":"NGS","鹿児島":"KOJ","熊本":"KMJ",
+    "大分":"OIT","宮崎":"KMI","秋田":"AXT","青森":"AOJ","山形":"GAJ",
+    "旭川":"AKJ","函館":"HKD","釧路":"KUH","帯広":"OBO","稚内":"WKJ"
+  };
+  const city2 = (city||"").replace(/\s/g,"");
+  for (const [k,v] of Object.entries(map)) {
+    if (city2.includes(k.replace(/\s/g,"")) || k.replace(/\s/g,"").includes(city2)) return v;
+  }
+  if (city && city.length >= 2) return city.slice(0,3).toUpperCase();
+  return "???";
+}
+
+// ===== PHOTOS =====
+function triggerPhotoUpload(no) {
+  currentDetailNo = no;
+  const input = document.getElementById("photoInput");
+  input.onchange = async (e) => {
+    const files = Array.from(e.target.files);
+    for (const file of files) {
+      const b64 = await readAsBase64(file);
+      if (!state.photos[no]) state.photos[no] = [];
+      state.photos[no].push(b64);
+    }
+    saveState();
+    const f = getFlight(no);
+    renderDetail(f);
+    showToast(`📷 ${files.length}枚の写真を追加`);
+    input.value = "";
+  };
+  input.click();
+}
+
+function readAsBase64(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+function deletePhoto(no, idx) {
+  if (!confirm("この写真を削除しますか？")) return;
+  state.photos[no].splice(idx, 1);
+  saveState();
+  const f = getFlight(no);
+  renderDetail(f);
+  showToast("写真を削除しました");
+}
+
+// ===== NOTES =====
+function saveNote(no) {
+  const val = document.getElementById("noteArea").value;
+  state.notes[no] = val;
+  saveState();
+  showToast("💾 メモを保存しました");
+}
+
+// ===== ADD FLIGHT =====
+function renderAddForm() {
+  const allF = allFlights();
+  const nextNo = Math.max(...allF.map(f=>f.no)) + 1;
+  const el = document.getElementById("addForm");
+  el.innerHTML = `
+    <div class="form-section-title">基本情報</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-label">No.</div>
+        <input class="form-input" id="f_no" type="number" value="${nextNo}" readonly>
+      </div>
+      <div class="form-row">
+        <div class="form-label">日付</div>
+        <input class="form-input" id="f_date" type="date" value="">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-label">航空会社</div>
+      <input class="form-input" id="f_airline" placeholder="例: 日本航空">
+    </div>
+    <div class="form-row">
+      <div class="form-label">便名</div>
+      <input class="form-input" id="f_flight_no" placeholder="例: JL101">
+    </div>
+    <div class="form-section-title">路線</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-label">出発地</div>
+        <input class="form-input" id="f_departure" placeholder="例: 東京/羽田">
+      </div>
+      <div class="form-row">
+        <div class="form-label">到着地</div>
+        <input class="form-input" id="f_arrival" placeholder="例: 大阪/伊丹">
+      </div>
+    </div>
+    <div class="form-section-title">機材・クラス</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-label">クラス</div>
+        <select class="form-select" id="f_seat_class">
+          <option>普通席</option>
+          <option>プレミアムエコノミー</option>
+          <option>ビジネスクラス</option>
+          <option>ファーストクラス</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-label">座席</div>
+        <input class="form-input" id="f_seat" placeholder="例: 12A">
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-label">機材</div>
+        <input class="form-input" id="f_aircraft" placeholder="例: B777-300ER">
+      </div>
+      <div class="form-row">
+        <div class="form-label">機体番号</div>
+        <input class="form-input" id="f_reg" placeholder="例: JA8081">
+      </div>
+    </div>
+    <div class="form-section-title">分類</div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-label">運行種別</div>
+        <select class="form-select" id="f_carrier_type">
+          <option>FSC</option><option>LCC</option><option>MCC</option><option>コミューター</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-label">機材区分</div>
+        <select class="form-select" id="f_aircraft_type">
+          <option></option><option>ナロー</option><option>ワイド</option><option>プロペラ</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-label">国内外区分</div>
+        <select class="form-select" id="f_domestic">
+          <option>国内線</option><option>国際線</option><option>海外国内線</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-label">航空連合</div>
+        <select class="form-select" id="f_alliance">
+          <option>ワンワールド</option><option>スターアライアンス</option><option>スカイチーム</option><option>未加入(その他)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <div class="form-label">目的国</div>
+        <input class="form-input" id="f_dest_country" placeholder="例: 日本">
+      </div>
+      <div class="form-row">
+        <div class="form-label">航空会社国籍</div>
+        <input class="form-input" id="f_airline_country" placeholder="例: 日本">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-label">目的地地方</div>
+      <input class="form-input" id="f_dest_region" placeholder="例: 日本">
+    </div>
+    <div class="form-row">
+      <div class="form-label">備考</div>
+      <input class="form-input" id="f_note" placeholder="メモ">
+    </div>
+    <button class="add-submit-btn" onclick="submitAddFlight()">✈ フライトを追加</button>
+  `;
+}
+
+function submitAddFlight() {
+  const g = id => document.getElementById(id)?.value?.trim()||"";
+  const no = parseInt(g("f_no"));
+  const date = g("f_date");
+  const airline = g("f_airline");
+  if (!date || !airline || !g("f_departure") || !g("f_arrival")) {
+    alert("日付・航空会社・出発地・到着地は必須です");
+    return;
+  }
+  const newFlight = {
+    no, date, airline,
+    flight_no: g("f_flight_no"),
+    departure: g("f_departure"),
+    arrival: g("f_arrival"),
+    carrier_type: g("f_carrier_type"),
+    seat_class: g("f_seat_class"),
+    seat: g("f_seat"),
+    aircraft: g("f_aircraft"),
+    reg: g("f_reg"),
+    aircraft_type: g("f_aircraft_type"),
+    domestic: g("f_domestic"),
+    alliance: g("f_alliance"),
+    airline_country: g("f_airline_country"),
+    dest_country: g("f_dest_country"),
+    dest_region: g("f_dest_region"),
+    note: g("f_note")
+  };
+  if (!state.extras) state.extras = [];
+  state.extras.push(newFlight);
+  saveState();
+  showToast(`✈ #${no} フライトを追加しました！`);
+  renderAddForm();
+  renderSummary();
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  currentTab = tab;
+  ["summary","list","add"].forEach(t => {
+    document.getElementById(t).style.display = t === tab ? "block" : "none";
+    const tabEl = document.querySelector(`.tabs .tab:nth-child(${["summary","list","add"].indexOf(t)+1})`);
+    if (tabEl) tabEl.classList.toggle("active", t===tab);
+    const navEl = document.getElementById(`nav-${t}`);
+    if (navEl) navEl.classList.toggle("active", t===tab);
+  });
+  if (tab === "list") renderList();
+  if (tab === "summary") renderSummary();
+  if (tab === "add") renderAddForm();
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+// ===== INIT =====
+renderSummary();
+renderList();
+</script>
+</body>
+</html>
